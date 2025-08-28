@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Movie Details</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="details-app">
+      <div id="details-container">
+        <button onclick="goBack()">← Back to Home</button>
+        <div id="movie-details"></div>
+      </div>
+    </div>
+
+    <script>
+      const options = {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          Authorization:
+            "Bearer eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJhNTQ0MDc4NDM0ZTcwODUzMTEwNDZmZTQ4MjU1MmI3OSIsIm5iZiI6MTc0NjgxOTk3My43Nywic3ViIjoiNjgxZTViODU5ODBkNWFkZDIzOWMyYzM5Iiwic2NvcGVzIjpbImFwaV9yZWFkIl0sInZlcnNpb24iOjF9.H75sz7g96UnzfpP6MnTk3C-7xqFhXPcmJem6YD4IpDM",
+        },
+      };
+
+      function goBack() {
+        window.location.href = "index.html";
+      }
+
+      const urlParams = new URLSearchParams(window.location.search); //gets the part after ? in the URL.
+      const movieId = urlParams.get("id");
+
+      const detailsUrl = `https://api.themoviedb.org/3/movie/${movieId}`;
+      const creditsUrl = `https://api.themoviedb.org/3/movie/${movieId}/credits`;
+
+      Promise.all([
+        fetch(detailsUrl, options).then((res) => res.json()),
+        fetch(creditsUrl, options).then((res) => res.json()),
+      ])
+        .then(([details, credits]) => {
+          const movieDetailsElem = document.getElementById("movie-details");
+          movieDetailsElem.innerHTML = ""; // clear previous
+
+          const posterURL = details.poster_path
+            ? `https://image.tmdb.org/t/p/w300${details.poster_path}`
+            : "https://via.placeholder.com/300x450?text=No+Image";
+
+          const cast = credits.cast.slice(0, 6);
+          const crew = credits.crew;
+
+          const directors = crew
+            .filter((person) => person.job == "Director")
+            .map((p) => p.name);
+          const writers = crew
+            .filter((person) => person.job == "Writer")
+            .map((p) => p.name);
+
+          // Main layout container
+          const layout = document.createElement("div");
+          layout.className = "details-layout";
+
+          // Left side: poster
+          const left = document.createElement("div");
+          left.className = "left-side";
+
+          const poster = document.createElement("img");
+          poster.src = posterURL;
+          poster.alt = details.title;
+
+          left.appendChild(poster);
+
+          // Right side: info
+          const info = document.createElement("div");
+          info.className = "details-info";
+
+          const title = document.createElement("h1");
+          title.textContent = details.title;
+
+          const rating = document.createElement("p");
+          rating.innerHTML = `<strong>⭐ Rating:</strong> ${details.vote_average}`;
+
+          const releaseDate = document.createElement("p");
+          releaseDate.innerHTML = `<strong>📅 Release Date:</strong> ${details.release_date}`;
+
+          const director = document.createElement("p");
+          director.innerHTML = `<strong>🎬 Director:</strong> ${
+            directors.join(", ") || "N/A"
+          }`;
+
+          const writer = document.createElement("p");
+          writer.innerHTML = `<strong>📝 Writer:</strong> ${
+            writers.join(", ") || "N/A"
+          }`;
+
+          const overview = document.createElement("p");
+          overview.innerHTML = `<strong>📖 Overview:</strong><br>${details.overview}`;
+
+          const castTitle = document.createElement("h3");
+          castTitle.textContent = "🎭 Top Cast:";
+
+          const castList = document.createElement("div");
+          castList.id = "cast-list";
+
+          // Add all info to the right side
+          info.appendChild(title);
+          info.appendChild(rating);
+          info.appendChild(releaseDate);
+          info.appendChild(director);
+          // info.appendChild(writer);
+          info.appendChild(overview);
+          info.appendChild(castTitle);
+          info.appendChild(castList);
+
+          // Assemble the layout
+          layout.appendChild(left);
+          layout.appendChild(info);
+          movieDetailsElem.appendChild(layout);
+
+          // Populate cast list
+          cast.forEach((actor) => {
+            const actorDiv = document.createElement("div");
+            actorDiv.className = "actor";
+
+            const img = document.createElement("img");
+            img.src = actor.profile_path
+              ? `https://image.tmdb.org/t/p/w185${actor.profile_path}`
+              : "https://via.placeholder.com/100x150?text=No+Image";
+            img.alt = actor.name;
+
+            const name = document.createElement("p");
+            name.textContent = actor.name;
+
+            actorDiv.appendChild(img);
+            actorDiv.appendChild(name);
+            castList.appendChild(actorDiv);
+          });
+        })
+        .catch((err) => console.error("Failed to load movie details:", err));
+    </script>
+  </body>
+</html>

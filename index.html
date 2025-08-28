@@ -1,0 +1,126 @@
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BrowseFlix</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1 id="title">StreamPilot</h1>
+    </header>
+
+    <div id="app">
+      <!-- SIDEBAR -->
+      <div id="sidebar">
+        <ul id="menu"></ul>
+      </div>
+
+      <!-- MAIN CONTENT -->
+      <div id="main">
+        <div id="movies"></div>
+        <div id="movie-details"></div>
+      </div>
+    </div>
+
+    <script>
+      const options = {
+        method: "GET",
+        headers: {
+          accept: "application/json",
+          Authorization:
+            "Bearer eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJhNTQ0MDc4NDM0ZTcwODUzMTEwNDZmZTQ4MjU1MmI3OSIsIm5iZiI6MTc0NjgxOTk3My43Nywic3ViIjoiNjgxZTViODU5ODBkNWFkZDIzOWMyYzM5Iiwic2NvcGVzIjpbImFwaV9yZWFkIl0sInZlcnNpb24iOjF9.H75sz7g96UnzfpP6MnTk3C-7xqFhXPcmJem6YD4IpDM",
+        },
+      };
+
+      function fetch_menu() {
+        fetch(
+          "https://api.themoviedb.org/3/genre/movie/list?language=en", //genre list
+          options
+        )
+          .then((response) => response.json())
+          .then((response) => create_menu(response.genres))
+          .catch((error) => console.error(error));
+      }
+
+      function create_menu(json_genres_array) {
+        let menuElem = document.getElementById("menu");
+
+        for (let genreObj of json_genres_array) {
+          let liElem = document.createElement("li");
+          liElem.innerHTML = genreObj.name;
+          liElem.addEventListener("click", () =>
+            fetch_movie_by_genre(genreObj.id)
+          );
+          menuElem.appendChild(liElem);
+        }
+      }
+
+      function fetch_movie_by_genre(genreId) {
+        let url =
+          "https://api.themoviedb.org/3/discover/movie?include_adult=false&include_video=false&language=en-US&page=1&sort_by=popularity.desc&with_genres=" +
+          genreId; //fetches pop movies to specific genre
+
+        fetch(url, options)
+          .then((response) => response.json())
+          .then((response) => show_movies(response.results))
+          .catch((error) => console.error(error));
+      }
+
+      function show_movies(json_movies_array) {
+        let moviesElem = document.getElementById("movies");
+        moviesElem.innerHTML = "";
+
+        for (let movieObj of json_movies_array) {
+          // Create container div for one movie
+          let divElem = document.createElement("div");
+          divElem.className = "movie-card"; // Add class for styling
+
+          // Create image element
+          let poster = document.createElement("img");
+          if (movieObj.poster_path) {
+            poster.src =
+              "https://image.tmdb.org/t/p/w200" + movieObj.poster_path;
+          } else {
+            poster.src = "https://via.placeholder.com/200x300?text=No+Image";
+          }
+
+          // Create title element
+          let title = document.createElement("p");
+          title.textContent = movieObj.title;
+
+          divElem.addEventListener("click", () => {
+            window.location.href = `details.html?id=${movieObj.id}`;
+          });
+          let description = document.createElement("p");
+          description.className = "movie-description";
+          description.textContent =
+            movieObj.overview || "No description available.";
+
+          // Append only poster and title
+          divElem.appendChild(poster); //main poster
+          divElem.appendChild(title);
+          divElem.appendChild(description);
+
+          // Add the movie to the main container
+          moviesElem.appendChild(divElem);
+        }
+      }
+
+      // Fetch default movies
+      function fetch_default_movies() {
+        const url =
+          "https://api.themoviedb.org/3/movie/popular?language=en-US&page=1";
+
+        fetch(url, options)
+          .then((response) => response.json())
+          .then((response) => show_movies(response.results))
+          .catch((error) =>
+            console.error("Failed to load default movies:", error)
+          );
+      }
+      fetch_default_movies();
+      fetch_menu();
+    </script>
+  </body>
+</html>
